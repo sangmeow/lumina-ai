@@ -14,11 +14,12 @@
 		}
 	});
 
-	async function handleSendMessage(event: CustomEvent<string>) {
-		const userMessage = event.detail;
+	async function handleSendMessage(userMessage: string) {
+		// 메시지를 전송한 세션의 uuid 값
+		const activeSession = $currentSession?.id;
 
 		// 사용자 메시지 추가
-		addMessage({ role: 'user', content: userMessage });
+		addMessage(activeSession, { role: 'user', content: userMessage });
 
 		// 로딩 상태 설정
 		isLoading.set(true);
@@ -35,6 +36,7 @@
 				},
 				body: JSON.stringify({
 					messages: $currentSession?.messages || []
+					// messages: userMessage
 				})
 			});
 
@@ -45,10 +47,10 @@
 			const data = await response.json();
 
 			// AI 응답 추가
-			addMessage({ role: 'assistant', content: data.message });
+			addMessage(activeSession, { role: 'assistant', content: data.message });
 		} catch (error) {
 			console.error('Error sending message:', error);
-			addMessage({
+			addMessage(activeSession, {
 				role: 'assistant',
 				content: '죄송합니다. 오류가 발생했습니다. 다시 시도해 주세요.'
 			});
@@ -137,7 +139,7 @@
 			{/if}
 		</div>
 
-		<ChatInput on:send={handleSendMessage} />
+		<ChatInput onsend={handleSendMessage} />
 	</div>
 </main>
 

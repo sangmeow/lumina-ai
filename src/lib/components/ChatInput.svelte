@@ -1,15 +1,17 @@
 <script lang="ts">
-	import { createEventDispatcher } from 'svelte';
 	import { isLoading } from '$lib/stores/chat';
 
-	const dispatch = createEventDispatcher<{ send: string }>();
+	interface Props {
+		onsend?: (message: string) => void;
+	}
+	let { onsend }: Props = $props();
 
-	let message = '';
+	let message = $state('');
 	let textarea: HTMLTextAreaElement;
 
 	function handleSubmit() {
 		if (message.trim() && !$isLoading) {
-			dispatch('send', message.trim());
+			onsend?.(message.trimEnd());
 			message = '';
 			adjustHeight();
 		}
@@ -29,7 +31,9 @@
 		}
 	}
 
-	$: if (textarea) adjustHeight();
+	$effect(() => {
+		if (textarea) adjustHeight();
+	});
 </script>
 
 <div class="input-container">
@@ -37,13 +41,13 @@
 		<textarea
 			bind:this={textarea}
 			bind:value={message}
-			on:keydown={handleKeydown}
-			on:input={adjustHeight}
+			onkeydown={handleKeydown}
+			oninput={adjustHeight}
 			placeholder="메시지를 입력하세요..."
 			disabled={$isLoading}
 			rows="1"
 		></textarea>
-		<button class="send-button" on:click={handleSubmit} disabled={!message.trim() || $isLoading}>
+		<button class="send-button" onclick={handleSubmit} disabled={!message.trim() || $isLoading}>
 			{#if $isLoading}
 				<div class="loading-spinner"></div>
 			{:else}

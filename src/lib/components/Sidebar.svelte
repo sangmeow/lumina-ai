@@ -12,7 +12,7 @@
 </script>
 
 <div class="sidebar">
-	<button class="new-chat-btn" on:click={handleNewChat}>
+	<button class="new-chat-btn" onclick={handleNewChat}>
 		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
 			<path d="M12 4V20M4 12H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
 		</svg>
@@ -24,7 +24,7 @@
 			<button
 				class="session-item"
 				class:active={$currentSession?.id === session.id}
-				on:click={() => selectSession(session)}
+				onclick={() => selectSession(session)}
 			>
 				<svg
 					width="16"

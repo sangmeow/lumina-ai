@@ -19,33 +19,49 @@ export function createNewSession(): ChatSession {
 	return session;
 }
 
-export function addMessage(message: Omit<Message, 'id' | 'timestamp'>) {
+export function addMessage(
+	currentSessionUuid: string | undefined,
+	message: Omit<Message, 'id' | 'timestamp'>
+) {
+	// 질문을 한 세션의 uuid값은 필수
+	if (!currentSessionUuid) {
+		console.warn('currentSessionUuid is required');
+		return;
+	}
+
 	const newMessage: Message = {
 		...message,
 		id: crypto.randomUUID(),
 		timestamp: new Date()
 	};
 
-	currentSession.update((session) => {
-		if (!session) return session;
+	// sessions store에서 해당 UUID를 가진 세션 찾아서 업데이트
+	sessions.update((sessionsList) => {
+		return sessionsList.map((session) => {
+			if (session.id === currentSessionUuid) {
+				const updatedSession = {
+					...session,
+					messages: [...session.messages, newMessage],
+					updatedAt: new Date()
+				};
 
-		const updatedSession = {
-			...session,
-			messages: [...session.messages, newMessage],
-			updatedAt: new Date()
-		};
+				// 첫 번째 메시지면 제목 업데이트
+				if (session.messages.length === 0 && message.role === 'user') {
+					updatedSession.title =
+						message.content.slice(0, 30) + (message.content.length > 30 ? '...' : '');
+				}
 
-		// 첫 번째 메시지면 제목 업데이트
-		if (session.messages.length === 0 && message.role === 'user') {
-			updatedSession.title =
-				message.content.slice(0, 30) + (message.content.length > 30 ? '...' : '');
-		}
+				// currentSession도 업데이트 (현재 활성 세션인 경우)
+				currentSession.update((current) => {
+					if (current && current.id === currentSessionUuid) {
+						return updatedSession;
+					}
+					return current;
+				});
 
-		// sessions 스토어도 업데이트
-		sessions.update((sessions) =>
-			sessions.map((s) => (s.id === updatedSession.id ? updatedSession : s))
-		);
-
-		return updatedSession;
+				return updatedSession;
+			}
+			return session;
+		});
 	});
 }
